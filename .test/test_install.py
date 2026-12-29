@@ -38,6 +38,7 @@ class InstallerTests(unittest.TestCase):
 case "$*" in
   *releases/download/product-reels-fayreel-admin/install.sh*) name=admin ;;
   *releases/download/product-reels-fayreel-web/install.sh*) name=web ;;
+  *releases/download/product-reels-fayreel-creator/install.sh*) name=creator ;;
   *) exit 98 ;;
 esac
 while [ "$#" -gt 0 ]; do
@@ -50,6 +51,7 @@ cp "$FIXTURES/$name.sh" "$target"
 ''')
         self.fixture('admin')
         self.fixture('web')
+        self.fixture('creator')
 
     def tool(self, name, script):
         executable = self.bin / name
@@ -58,7 +60,7 @@ cp "$FIXTURES/$name.sh" "$target"
 
     def fixture(self, name, status=0):
         identity = (f"INSTALL_URL='{BASE_URL}/product-reels-fayreel-admin/install.sh'"
-                    if name == 'admin' else "PRODUCT='product-reels-fayreel-web'")
+                    if name == 'admin' else f"PRODUCT='product-reels-fayreel-{name}'")
         (self.root / f'{name}.sh').write_text(
             f"#!/usr/bin/env bash\nset -eu\n{identity}\n"
             "RELEASE_VERSION='1.0.29'\n"
@@ -79,15 +81,16 @@ cp "$FIXTURES/$name.sh" "$target"
     def log(self):
         return self.events.read_text().splitlines()
 
-    def test_install_downloads_both_before_running_admin_then_web(self):
+    def test_install_downloads_all_before_running_admin_web_creator(self):
         result = self.run_installer()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.log(), ['download:admin', 'download:web', 'run:admin:', 'run:web:'])
+        self.assertEqual(self.log(), ['download:admin', 'download:web', 'download:creator',
+                                      'run:admin:', 'run:web:', 'run:creator:'])
 
-    def test_update_flag_reaches_both_installers(self):
+    def test_update_flag_reaches_all_installers(self):
         result = self.run_installer('--update')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.log()[-2:], ['run:admin:--update', 'run:web:--update'])
+        self.assertEqual(self.log()[-3:], ['run:admin:--update', 'run:web:--update', 'run:creator:--update'])
 
     def test_paths_and_proxy_settings_preserved_and_docker_login_shared(self):
         settings = {
@@ -96,21 +99,23 @@ cp "$FIXTURES/$name.sh" "$target"
             'FAYREEL_NGINX_NETWORK': 'existing-proxy',
             'FAYREEL_WEB_INSTALL_DIR': '/srv/web',
             'FAYREEL_WEB_ROOT': '/srv/nginx/web',
+            'FAYREEL_CREATOR_INSTALL_DIR': '/srv/creator',
+            'FAYREEL_CREATOR_ROOT': '/srv/nginx/creator',
         }
         result = self.run_installer(**settings)
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ('admin', 'web'):
+        for name in ('admin', 'web', 'creator'):
             actual = dict(line.split('=', 1) for line in
                           (self.root / f'{name}.env').read_text().splitlines() if '=' in line)
             for key, value in settings.items():
                 self.assertEqual(actual[key], value)
             self.assertEqual(actual['DOCKER_CONFIG'], '/root/.docker')
 
-    def test_admin_failure_stops_web_and_preserves_exit_code(self):
+    def test_admin_failure_stops_the_others_and_preserves_exit_code(self):
         self.fixture('admin', status=42)
         result = self.run_installer()
         self.assertEqual(result.returncode, 42)
-        self.assertEqual(self.log(), ['download:admin', 'download:web', 'run:admin:'])
+        self.assertEqual(self.log(), ['download:admin', 'download:web', 'download:creator', 'run:admin:'])
 
     def test_web_failure_preserves_exit_code_and_explains_partial_install(self):
         self.fixture('web', status=43)
@@ -119,16 +124,23 @@ cp "$FIXTURES/$name.sh" "$target"
         self.assertIn('Admin 已完成', result.stderr)
         self.assertEqual(self.log()[-2:], ['run:admin:', 'run:web:'])
 
-    def test_download_failure_never_runs_either_installer(self):
-        for name in ('admin', 'web'):
+    def test_creator_failure_preserves_exit_code_and_explains_partial_install(self):
+        self.fixture('creator', status=44)
+        result = self.run_installer()
+        self.assertEqual(result.returncode, 44)
+        self.assertIn('Admin 和 Web 已完成', result.stderr)
+        self.assertEqual(self.log()[-3:], ['run:admin:', 'run:web:', 'run:creator:'])
+
+    def test_download_failure_never_runs_any_installer(self):
+        for name in ('admin', 'web', 'creator'):
             with self.subTest(component=name):
                 self.events.write_text('')
                 result = self.run_installer(FAIL_DOWNLOAD=name)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(any(line.startswith('run:') for line in self.log()))
 
-    def test_malformed_or_wrong_release_never_runs_either_installer(self):
-        for name in ('admin', 'web'):
+    def test_malformed_or_wrong_release_never_runs_any_installer(self):
+        for name in ('admin', 'web', 'creator'):
             for invalid in ('syntax', 'identity', 'version', 'commit', 'html', 'empty'):
                 with self.subTest(component=name, invalid=invalid):
                     self.fixture(name)
