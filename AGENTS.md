@@ -1,7 +1,7 @@
 # Agent instructions
 
 This is Fayreel's public documentation and release repository. `Business`,
-`Src/Admin`, `Src/App`, and `Src/Web` are separate private Git repositories.
+`Src/Admin`, `Src/App`, `Src/Web`, and `Src/Creator` are separate private Git repositories.
 Before working in a submodule, read its agent instructions and run Git and
 GitHub commands from that repository. Keep its Issues and domain docs there.
 Business research and planning belong in `Business`; product implementation
