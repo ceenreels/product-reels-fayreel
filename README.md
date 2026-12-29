@@ -13,11 +13,11 @@ curl -fL --retry 3 https://github.com/ceenreels/product-reels-fayreel/releases/d
 sudo bash install.sh
 ```
 
-The entrypoint downloads and checks the latest installers from the fixed Admin and Web release tags, then runs **Admin first, Web second**. Initial installation is interactive and requires a GitHub account with access to the private GHCR packages and a classic PAT with `read:packages`. Both installers share Docker credentials in `/root/.docker`. Supported operating systems and architectures follow the Admin installer.
+The entrypoint downloads and checks the latest installers from the fixed Admin, Web and Creator release tags, then runs them in that order. Initial installation is interactive and requires a GitHub account with access to the private GHCR packages and a classic PAT with `read:packages`. The installers share Docker credentials in `/root/.docker`. Supported operating systems and architectures follow the Admin installer.
 
-Admin installs its services and prerequisites. Web installs its static files; configure the Web domain, TLS certificate, Nginx static root and API routes according to the deployment setup. The wrapper does not configure those Web routes. Admin's default Caddy mode serves Admin and the API, so exposing the public Web still requires the appropriate proxy configuration.
+Admin installs its services and prerequisites. Web and Creator install their static files; configure each domain, TLS certificate, Nginx static root and API routes according to the deployment setup. The wrapper does not configure those routes. Admin's default Caddy mode serves Admin and the API, so exposing Web and Creator still requires the appropriate proxy configuration.
 
-For existing deployments, run `sudo bash install.sh --update` to update both components in order. Each component keeps its own automatic update timer. Admin failure stops the wrapper before Web runs; if Web fails, the completed Admin installation remains. Resolve the reported issue and rerun the same command. This is sequential installation, without a combined rollback of both components.
+For existing deployments, run `sudo bash install.sh --update` to update all components in order. Each component keeps its own automatic update timer. A failure stops the wrapper before the next component; completed installations remain. Resolve the reported issue and rerun the same command. This is sequential installation, without a combined rollback of the components.
 
 Custom deployment settings use the child installers' existing environment variables. Pass them through `sudo env` when using non-default paths:
 
@@ -26,6 +26,8 @@ sudo env \
   FAYREEL_INSTALL_DIR=/srv/fayreel-admin \
   FAYREEL_WEB_INSTALL_DIR=/srv/fayreel-web \
   FAYREEL_WEB_ROOT=/srv/nginx/fayreel-web \
+  FAYREEL_CREATOR_INSTALL_DIR=/srv/fayreel-creator \
+  FAYREEL_CREATOR_ROOT=/srv/nginx/fayreel-creator \
   bash install.sh
 ```
 
@@ -103,7 +105,7 @@ GitHub Pages uses **GitHub Actions**. The workflow in `.github/workflows/pages.y
 
 The workflow explicitly disables submodule checkout. It exports only the committed `index.html`, `.nojekyll`, and `Docs/` paths into `_site/`, rejects symbolic links, and uploads only that directory. `Business/`, private source directories, and repository metadata are excluded from the website. No private-repository token is required for Pages.
 
-The separate `.github/workflows/release.yml` workflow checks the installer on pull requests and publishes changes to `Setup/`, `.test/`, or the workflow pushed to `ceen`; it also supports manual runs on `ceen`. It updates the fixed `product-reels-fayreel` tag and Release, marks it **Latest**, and uploads only `Setup/install.sh`. Publication verifies the downloaded asset matches the source file. Submodules are not checked out, and other projects' releases are left intact. Admin and Web releases remain independent; the unified installer fetches their latest published installers each time it runs, without needing its own release to change.
+The separate `.github/workflows/release.yml` workflow checks the installer on pull requests and publishes changes to `Setup/`, `.test/`, or the workflow pushed to `ceen`; it also supports manual runs on `ceen`. It updates the fixed `product-reels-fayreel` tag and Release, marks it **Latest**, and uploads only `Setup/install.sh`. Publication verifies the downloaded asset matches the source file. Submodules are not checked out, and other projects' releases are left intact. Admin, Web and Creator releases remain independent; the unified installer fetches their latest published installers each time it runs, without needing its own release to change.
 
 To check the entrypoint locally without installing software:
 
@@ -116,9 +118,10 @@ python3 -B -m unittest discover -s .test -v
 
 The public repository was renamed from `ceenreels/product-reels-fayreel-release` to `ceenreels/product-reels-fayreel`. Releases use fixed project-specific tags:
 
-- [`product-reels-fayreel`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel) — unified Admin + Web installer (Latest)
+- [`product-reels-fayreel`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel) — unified Admin + Web + Creator installer (Latest)
 - [`product-reels-fayreel-admin`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel-admin)
 - [`product-reels-fayreel-app`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel-app)
 - [`product-reels-fayreel-web`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel-web)
+- [`product-reels-fayreel-creator`](https://github.com/ceenreels/product-reels-fayreel/releases/tag/product-reels-fayreel-creator)
 
 GitHub redirects the old repository and download URLs, allowing existing published installers to keep working. Use the new name in new integrations and do not recreate a repository under the old name, which would take over those URLs. GitHub Pages uses the new documentation URLs listed above.

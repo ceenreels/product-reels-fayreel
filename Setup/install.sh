@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Public entrypoint: always delegate to the latest Admin and Web installers.
+# Public entrypoint: always delegate to the latest Admin, Web and Creator installers.
 set -euo pipefail
 
 PRODUCT='product-reels-fayreel'
 readonly ADMIN_URL='https://github.com/ceenreels/product-reels-fayreel/releases/download/product-reels-fayreel-admin/install.sh'
 readonly WEB_URL='https://github.com/ceenreels/product-reels-fayreel/releases/download/product-reels-fayreel-web/install.sh'
+readonly CREATOR_URL='https://github.com/ceenreels/product-reels-fayreel/releases/download/product-reels-fayreel-creator/install.sh'
 WORK_DIR=''
 
 say() { printf '%s\n' "$*"; }
@@ -17,8 +18,8 @@ usage() {
 Fayreel 统一安装入口
 用法：sudo bash install.sh [--update]
 
-默认：依次运行最新版 Admin 和 Web 安装器；首次安装需要交互终端。
---update：依次更新已经安装的 Admin 和 Web。
+默认：依次运行最新版 Admin、Web 和 Creator（创作者中心）安装器；首次安装需要交互终端。
+--update：依次更新 Admin、Web 和 Creator。
 --help / -h：显示帮助，不下载或安装任何内容。
 
 需要 Linux、root 权限和 curl；系统版本要求沿用 Admin 安装器。
@@ -29,10 +30,12 @@ Fayreel 统一安装入口
   FAYREEL_NGINX_NETWORK    已有 Docker Nginx 网络
   FAYREEL_WEB_INSTALL_DIR  Web 目录，默认 /opt/fayreel-web
   FAYREEL_WEB_ROOT         Web 静态文件目录，默认 Web 目录下的 site
+  FAYREEL_CREATOR_INSTALL_DIR  Creator 目录，默认 /opt/fayreel-creator
+  FAYREEL_CREATOR_ROOT         Creator 静态文件目录，默认 Creator 目录下的 site
 
-Web 安装后仍需配置站点域名、证书及 Nginx 静态目录和 API 路由。
+Web 和 Creator 安装后仍需各自配置站点域名、证书及 Nginx 静态目录和 API 路由。
 各组件保留自己的自动更新定时器。安装中断后可重新执行本入口；
-若 Web 失败，已成功安装的 Admin 会保留。
+若后面的组件失败，已成功安装的组件会保留。
 USAGE
 }
 download() {
@@ -65,27 +68,34 @@ main() {
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
-  # Fetch and check both files before either installer changes the server.
+  # Fetch and check every file before any installer changes the server.
   download Admin "$ADMIN_URL" "$WORK_DIR/admin.sh" "INSTALL_URL='$ADMIN_URL'"
   download Web "$WEB_URL" "$WORK_DIR/web.sh" "PRODUCT='product-reels-fayreel-web'"
+  download Creator "$CREATOR_URL" "$WORK_DIR/creator.sh" "PRODUCT='product-reels-fayreel-creator'"
 
-  # Admin already uses this root-owned config; Web must reuse the same login.
+  # Admin already uses this root-owned config; the others must reuse the same login.
   export DOCKER_CONFIG=/root/.docker
   local status
-  say '[1/2] 运行 Admin 安装器…'
+  say '[1/3] 运行 Admin 安装器…'
   bash "$WORK_DIR/admin.sh" "$@" || {
     status=$?
-    printf 'Admin 执行失败（退出码 %s），未运行 Web 安装器。\n' "$status" >&2
+    printf 'Admin 执行失败（退出码 %s），未运行 Web 和 Creator 安装器。\n' "$status" >&2
     return "$status"
   }
-  say '[2/2] 运行 Web 安装器…'
+  say '[2/3] 运行 Web 安装器…'
   bash "$WORK_DIR/web.sh" "$@" || {
     status=$?
-    printf 'Web 执行失败（退出码 %s）；Admin 已完成，解决问题后可重新执行本入口。\n' "$status" >&2
+    printf 'Web 执行失败（退出码 %s）；Admin 已完成，未运行 Creator 安装器；解决问题后可重新执行本入口。\n' "$status" >&2
     return "$status"
   }
-  say 'Admin 和 Web 安装器均已成功完成。'
-  say 'Web 站点域名、证书与 Nginx 路由请按部署配置接入。'
+  say '[3/3] 运行 Creator 安装器…'
+  bash "$WORK_DIR/creator.sh" "$@" || {
+    status=$?
+    printf 'Creator 执行失败（退出码 %s）；Admin 和 Web 已完成，解决问题后可重新执行本入口。\n' "$status" >&2
+    return "$status"
+  }
+  say 'Admin、Web 和 Creator 安装器均已成功完成。'
+  say 'Web 和 Creator 的站点域名、证书与 Nginx 路由请按部署配置接入。'
 }
 
 main "$@"

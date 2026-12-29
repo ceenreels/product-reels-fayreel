@@ -71,7 +71,7 @@ jobs:
           cat > "$notes" <<EOF
           # Fayreel 统一安装入口
 
-          在新服务器上依次调用最新版 Admin 和 Web 安装器：
+          在新服务器上依次调用最新版 Admin、Web 和 Creator 安装器：
 
           \`\`\`bash
           curl -fL --retry 3 https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/install.sh -o install.sh
@@ -80,12 +80,13 @@ jobs:
 
           已安装的服务器可运行 \`sudo bash install.sh --update\`。
           需要 Linux、curl、交互终端，以及有私有镜像读取权限的 GitHub 账号和 read:packages PAT。
-          Web 的域名、证书和 Nginx 静态目录/API 路由仍按部署流程配置。
-          Admin 失败时不运行 Web；Web 失败时保留已完成的 Admin，可解决问题后重试。
-          两个组件继续使用各自的自动更新定时器。
+          Web 和 Creator 的域名、证书和 Nginx 静态目录/API 路由仍按部署流程配置。
+          前一个组件失败时不运行后面的；已完成的组件会保留，可解决问题后重试。
+          各组件继续使用各自的自动更新定时器。
 
           - [Admin installer](https://github.com/$GH_REPO/releases/tag/product-reels-fayreel-admin)
           - [Web installer](https://github.com/$GH_REPO/releases/tag/product-reels-fayreel-web)
+          - [Creator installer](https://github.com/$GH_REPO/releases/tag/product-reels-fayreel-creator)
           - [Setup and environment variables](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md#server-installation)
 
           Source commit: \`$GITHUB_SHA\`
