@@ -14,3 +14,7 @@
 	path = Business
 	url = https://github.com/ceenreels/product-reels-fayreel-business.git
 	branch = ceen
+[submodule "creator"]
+	path = Src/Creator
+	url = https://github.com/ceenreels/product-reels-fayreel-creator.git
+	branch = ceen

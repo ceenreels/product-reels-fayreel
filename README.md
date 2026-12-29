@@ -53,6 +53,7 @@ Src/
   Admin/  private Git submodule
   App/    private Git submodule
   Web/    private Git submodule
+  Creator/  private Git submodule
 ```
 
 | Submodule | Private repository | Tracking branch |
@@ -61,6 +62,7 @@ Src/
 | `Src/Admin` | [`ceenreels/product-reels-fayreel-admin`](https://github.com/ceenreels/product-reels-fayreel-admin) | `ceen` |
 | `Src/App` | [`ceenreels/product-reels-fayreel-app`](https://github.com/ceenreels/product-reels-fayreel-app) | `ceen` |
 | `Src/Web` | [`ceenreels/product-reels-fayreel-web`](https://github.com/ceenreels/product-reels-fayreel-web) | `ceen` |
+| `Src/Creator` | [`ceenreels/product-reels-fayreel-creator`](https://github.com/ceenreels/product-reels-fayreel-creator) | `ceen` |
 
 Anyone can clone this public repository to read the documentation. Team members with access to all private repositories can initialize the pinned submodule commits:
 
@@ -84,7 +86,7 @@ the default branch for browsing, use `git -C Business switch ceen`; switching
 to a newer commit can make the parent show a changed submodule reference.
 
 To advance a submodule to the latest `ceen` commit, run
-`git submodule update --remote Business` (or `Src/Admin`, `Src/App`, `Src/Web`)
+`git submodule update --remote Business` (or `Src/Admin`, `Src/App`, `Src/Web`, `Src/Creator`)
 after checking for local work. Review and commit the updated reference through
 this repository's Issue/PR workflow. The configured tracking branch does not
 automatically advance the parent's fixed commit. Private changes are committed,
